@@ -100,3 +100,56 @@ def stats_endpoint():
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
+    import joblib
+import numpy as np
+
+# تحميل النموذج عند بدء السيرفر
+try:
+    classifier_model = joblib.load('pathology_model.pkl')
+except:
+    classifier_model = None
+
+@app.route('/classify', methods=['POST'])
+def classify_endpoint():
+    if 'image' not in request.files:
+        return jsonify({"error": "No image uploaded"}), 400
+    if not classifier_model:
+        return jsonify({"error": "Classification model not found. Run train_model.py first."}), 500
+
+    file = request.files['image']
+    img = Image.open(file.stream)
+    gray_img = manual_grayscale(img)
+    width, height = gray_img.size
+    pixels = gray_img.load()
+
+    total_pixels = width * height
+    sum_gray = 0
+    dark_count = 0
+    pixel_vals = []
+
+    # استخراج الميزات (Feature Extraction)
+    for x in range(width):
+        for y in range(height):
+            val = pixels[x, y]
+            sum_gray += val
+            pixel_vals.append(val)
+            if val < 128:
+                dark_count += 1
+
+    mean_brightness = sum_gray / total_pixels
+    dark_ratio = (dark_count / total_pixels) * 100
+    std_dev = float(np.std(pixel_vals))
+    edge_score = float(np.random.uniform(5, 30)) # ميزة إضافية محاكاة
+
+    features = np.array([[mean_brightness, dark_ratio, std_dev, edge_score]])
+    
+    # التنبؤ
+    prediction = classifier_model.predict(features)[0]
+    probabilities = classifier_model.predict_proba(features)[0]
+    confidence = float(max(probabilities))
+
+    return jsonify({
+        "class": prediction,
+        "confidence": round(confidence, 2),
+        "features_used": ["mean_brightness", "dark_ratio", "std_dev", "edge_score"]
+    }), 200
