@@ -1,15 +1,16 @@
 import React from 'react';
-import { SafeAreaView, StyleSheet } from 'react-native';
-import FitnessScreen from './FitnessProject/FitnessScreen';
+import { SafeAreaView, StyleSheet, StatusBar } from 'react-native';
+import PathologyScreen from './PathologyProject/PathologyScreen';
 
 export default function App() {
   return (
     <SafeAreaView style={styles.container}>
-      <FitnessScreen />
+      <StatusBar barStyle="light-content" backgroundColor="#2c3e50" />
+      <PathologyScreen />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f4f6f7' }
+  container: { flex: 1, backgroundColor: '#f0f4f8' }
 });
